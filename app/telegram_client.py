@@ -36,7 +36,12 @@ class TelegramTargetMonitor:
         self.storage.init_db()
 
         await self.client.start()
-        logger.info("Telegram client connected")
+        me = await self.client.get_me()
+        if getattr(me, "bot", False):
+            raise RuntimeError(
+                "This session is authorized as a bot. Recreate TELEGRAM_SESSION_NAME with a regular Telegram user account."
+            )
+        logger.info("Telegram client connected as user_id=%s", getattr(me, "id", None))
 
         self.source_entity = await self.client.get_entity(_entity_ref(self.settings.source_chat))
         self.destination_entity = await self.client.get_entity(
