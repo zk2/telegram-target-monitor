@@ -1,0 +1,18 @@
+[Unit]
+Description=Telegram Target Monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=telegram-monitor
+Group=telegram-monitor
+WorkingDirectory=/opt/apps/telegram-target-monitor
+EnvironmentFile=/opt/apps/telegram-target-monitor/.env
+ExecStart=/opt/apps/telegram-target-monitor/.venv/bin/python -m app.main
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+

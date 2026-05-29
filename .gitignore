@@ -1,0 +1,12 @@
+.env
+.venv/
+venv/
+/tmp.txt
+__pycache__/
+*.py[cod]
+*.session
+*.session-journal
+data/*.db
+data/*.db-*
+sessions/
+
