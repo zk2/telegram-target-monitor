@@ -51,6 +51,8 @@ TELEGRAM_SESSION_NAME=sessions/telegram-target-monitor
 SOURCE_CHAT=@source_chat_username
 TARGET_USER_ID=@target_user
 DESTINATION_CHANNEL=@my_private_digest_channel
+NOTIFIER_BOT_TOKEN=
+NOTIFIER_SESSION_NAME=sessions/telegram-target-monitor-notifier
 DATABASE_URL=sqlite:///data/messages.db
 LOG_LEVEL=INFO
 
@@ -62,6 +64,8 @@ MAX_CAPTION_LENGTH=1000
 ```
 
 `SOURCE_CHAT` can be a username, invite link, numeric chat id, or any Telethon entity string. `TARGET_USER_ID` can be either a numeric Telegram user id or a public username like `@target_user`. Username resolution happens once at startup, so the username must be public or otherwise resolvable by the logged-in Telegram account. `DESTINATION_CHANNEL` can be a username or private channel id that your Telegram user account can access.
+
+`NOTIFIER_BOT_TOKEN` is optional. Leave it empty to send notifications from the same user client. Set it to the token of your existing notification bot, for example `@zk_cr_bot`, if you want unread push notifications in your own Telegram account; Telegram marks messages sent by your own user account as already read. For direct bot-to-you notifications, set `DESTINATION_CHANNEL` to your numeric Telegram user id and make sure you have started the bot with `/start`. For channel notifications, set `DESTINATION_CHANNEL` to that channel and add the bot as an admin with permission to post messages.
 
 ## Server Installation
 

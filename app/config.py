@@ -46,6 +46,8 @@ class Settings:
     media_max_mb: int
     max_text_message_length: int
     max_caption_length: int
+    notifier_bot_token: str | None
+    notifier_session_name: str
 
 
 def load_settings(env_file: str | Path = ".env") -> Settings:
@@ -65,5 +67,7 @@ def load_settings(env_file: str | Path = ".env") -> Settings:
         media_max_mb=_as_int("MEDIA_MAX_MB", 50),
         max_text_message_length=_as_int("MAX_TEXT_MESSAGE_LENGTH", 3000),
         max_caption_length=_as_int("MAX_CAPTION_LENGTH", 1000),
+        notifier_bot_token=os.getenv("NOTIFIER_BOT_TOKEN") or None,
+        notifier_session_name=_as_str("NOTIFIER_SESSION_NAME", "sessions/telegram-target-monitor-notifier"),
     )
 

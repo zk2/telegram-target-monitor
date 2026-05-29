@@ -29,6 +29,7 @@ class TelegramTargetMonitor:
         )
         self.source_entity: Any | None = None
         self.destination_entity: Any | None = None
+        self.notifier_client: TelegramClient | None = None
         self.target_user_id: int | None = None
 
     async def run(self) -> None:
@@ -44,9 +45,7 @@ class TelegramTargetMonitor:
         logger.info("Telegram client connected as user_id=%s", getattr(me, "id", None))
 
         self.source_entity = await self.client.get_entity(_entity_ref(self.settings.source_chat))
-        self.destination_entity = await self.client.get_entity(
-            _entity_ref(self.settings.destination_channel)
-        )
+        await self._start_notifier_client()
         self.target_user_id = await self._resolve_target_user_id()
         logger.info(
             "resolved target user target=%s target_user_id=%s",
@@ -59,7 +58,36 @@ class TelegramTargetMonitor:
             self._handle_new_message,
             events.NewMessage(chats=self.source_entity),
         )
-        await self.client.run_until_disconnected()
+        try:
+            await self.client.run_until_disconnected()
+        finally:
+            if self.notifier_client is not None:
+                await self.notifier_client.disconnect()
+
+    async def _start_notifier_client(self) -> None:
+        if self.settings.notifier_bot_token:
+            self.notifier_client = TelegramClient(
+                self.settings.notifier_session_name,
+                self.settings.telegram_api_id,
+                self.settings.telegram_api_hash,
+            )
+            await self.notifier_client.start(bot_token=self.settings.notifier_bot_token)
+            bot = await self.notifier_client.get_me()
+            self.destination_entity = _entity_ref(self.settings.destination_channel)
+            logger.info(
+                "notifier bot connected bot_id=%s destination=%s",
+                getattr(bot, "id", None),
+                self.settings.destination_channel,
+            )
+            return
+
+        self.destination_entity = await self.client.get_entity(
+            _entity_ref(self.settings.destination_channel)
+        )
+        logger.info("using monitor user client for notifications")
+
+    def _notification_client(self) -> TelegramClient:
+        return self.notifier_client or self.client
 
     async def _resolve_target_user_id(self) -> int:
         target = self.settings.target_user_id.strip()
@@ -206,7 +234,7 @@ class TelegramTargetMonitor:
         full_text = format_notification(context, self.settings.max_text_message_length)
 
         if not media_type:
-            await self.client.send_message(self.destination_entity, full_text)
+            await self._notification_client().send_message(self.destination_entity, full_text)
             return
 
         if media_type not in SUPPORTED_DOWNLOAD_MEDIA:
@@ -216,7 +244,7 @@ class TelegramTargetMonitor:
                 reply_context_unavailable=context.reply_context_unavailable,
                 media_note=f"[media message: {media_type}]",
             )
-            await self.client.send_message(
+            await self._notification_client().send_message(
                 self.destination_entity,
                 format_notification(text_context, self.settings.max_text_message_length),
             )
@@ -229,7 +257,7 @@ class TelegramTargetMonitor:
                 reply_context_unavailable=context.reply_context_unavailable,
                 media_note=f"[media unavailable: {media_type}]",
             )
-            await self.client.send_message(
+            await self._notification_client().send_message(
                 self.destination_entity,
                 format_notification(text_context, self.settings.max_text_message_length),
             )
@@ -243,7 +271,7 @@ class TelegramTargetMonitor:
                 reply_context_unavailable=context.reply_context_unavailable,
                 media_note=f"[media unavailable: {media_type}]",
             )
-            await self.client.send_message(
+            await self._notification_client().send_message(
                 self.destination_entity,
                 format_notification(text_context, self.settings.max_text_message_length),
             )
@@ -251,18 +279,18 @@ class TelegramTargetMonitor:
 
         try:
             if len(full_text) <= self.settings.max_caption_length:
-                await self.client.send_file(
+                await self._notification_client().send_file(
                     self.destination_entity,
                     media_path,
                     caption=full_text,
                 )
             else:
-                await self.client.send_file(
+                await self._notification_client().send_file(
                     self.destination_entity,
                     media_path,
                     caption=short_media_caption(context, self.settings.max_caption_length),
                 )
-                await self.client.send_message(self.destination_entity, full_text)
+                await self._notification_client().send_message(self.destination_entity, full_text)
         except Exception:
             logger.exception("failed to send media notification message_id=%s", message.id)
             fallback_context = NotificationContext(
@@ -271,7 +299,7 @@ class TelegramTargetMonitor:
                 reply_context_unavailable=context.reply_context_unavailable,
                 media_note=f"[media unavailable: {media_type}]",
             )
-            await self.client.send_message(
+            await self._notification_client().send_message(
                 self.destination_entity,
                 format_notification(fallback_context, self.settings.max_text_message_length),
             )
