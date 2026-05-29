@@ -49,7 +49,7 @@ TELEGRAM_API_ID=123456
 TELEGRAM_API_HASH=0123456789abcdef0123456789abcdef
 TELEGRAM_SESSION_NAME=sessions/telegram-target-monitor
 SOURCE_CHAT=@source_chat_username
-TARGET_USER_ID=123456789
+TARGET_USER_ID=@target_user
 DESTINATION_CHANNEL=@my_private_digest_channel
 DATABASE_URL=sqlite:///data/messages.db
 LOG_LEVEL=INFO
@@ -61,7 +61,7 @@ MAX_TEXT_MESSAGE_LENGTH=3000
 MAX_CAPTION_LENGTH=1000
 ```
 
-`SOURCE_CHAT` can be a username, invite link, numeric chat id, or any Telethon entity string. `TARGET_USER_ID` must be a numeric Telegram user id. `DESTINATION_CHANNEL` can be a username or private channel id that your Telegram user account can access.
+`SOURCE_CHAT` can be a username, invite link, numeric chat id, or any Telethon entity string. `TARGET_USER_ID` can be either a numeric Telegram user id or a public username like `@target_user`. Username resolution happens once at startup, so the username must be public or otherwise resolvable by the logged-in Telegram account. `DESTINATION_CHANNEL` can be a username or private channel id that your Telegram user account can access.
 
 ## Server Installation
 

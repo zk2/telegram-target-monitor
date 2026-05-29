@@ -29,6 +29,7 @@ class TelegramTargetMonitor:
         )
         self.source_entity: Any | None = None
         self.destination_entity: Any | None = None
+        self.target_user_id: int | None = None
 
     async def run(self) -> None:
         logger.info("starting Telegram target monitor")
@@ -41,6 +42,12 @@ class TelegramTargetMonitor:
         self.destination_entity = await self.client.get_entity(
             _entity_ref(self.settings.destination_channel)
         )
+        self.target_user_id = await self._resolve_target_user_id()
+        logger.info(
+            "resolved target user target=%s target_user_id=%s",
+            self.settings.target_user_id,
+            self.target_user_id,
+        )
         logger.info("listening source chat=%s", self.settings.source_chat)
 
         self.client.add_event_handler(
@@ -49,11 +56,22 @@ class TelegramTargetMonitor:
         )
         await self.client.run_until_disconnected()
 
+    async def _resolve_target_user_id(self) -> int:
+        target = self.settings.target_user_id.strip()
+        if target.isdigit():
+            return int(target)
+
+        entity = await self.client.get_entity(target)
+        entity_id = getattr(entity, "id", None)
+        if entity_id is None:
+            raise ValueError(f"Could not resolve TARGET_USER_ID={target} to a Telegram user id")
+        return int(entity_id)
+
     async def _handle_new_message(self, event: events.NewMessage.Event) -> None:
         message = event.message
         try:
             sender_id = getattr(message, "sender_id", None)
-            if int(sender_id or 0) != self.settings.target_user_id:
+            if int(sender_id or 0) != self.target_user_id:
                 return
 
             source_chat_id = str(event.chat_id or getattr(self.source_entity, "id", "unknown"))

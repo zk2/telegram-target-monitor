@@ -37,7 +37,7 @@ class Settings:
     telegram_api_hash: str
     telegram_session_name: str
     source_chat: str
-    target_user_id: int
+    target_user_id: str
     destination_channel: str
     database_url: str
     log_level: str
@@ -56,7 +56,7 @@ def load_settings(env_file: str | Path = ".env") -> Settings:
         telegram_api_hash=_as_str("TELEGRAM_API_HASH"),
         telegram_session_name=_as_str("TELEGRAM_SESSION_NAME", "telegram-target-monitor"),
         source_chat=_as_str("SOURCE_CHAT"),
-        target_user_id=_as_int("TARGET_USER_ID"),
+        target_user_id=_as_str("TARGET_USER_ID"),
         destination_channel=_as_str("DESTINATION_CHANNEL"),
         database_url=_as_str("DATABASE_URL", "sqlite:///data/messages.db"),
         log_level=_as_str("LOG_LEVEL", "INFO").upper(),
