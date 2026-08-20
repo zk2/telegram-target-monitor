@@ -161,20 +161,22 @@ If a file is larger than `MEDIA_MAX_MB`, it is not downloaded. The service sends
 ## Notification Format
 
 ```text
-👤 Target message
-
-🕒 2026-05-29 14:35
-👤 TargetUser
-💬 <text>
-
 ↩️ Reply to
 
 👤 OriginalAuthor
 🕒 2026-05-29 14:32
 💬 <original text>
 
+👤 Target message
+
+🕒 2026-05-29 14:35
+👤 TargetUser
+💬 <text>
+
 🔗 <link>
 ```
+
+The reply context comes first so the notification reads in conversation order: the message being answered, then the target user's answer. The reply block is omitted entirely when the target message is not a reply.
 
 If reply context cannot be fetched, the notification includes `Reply context unavailable`.
 

@@ -7,28 +7,34 @@ from app.models import NotificationContext, StoredMessage
 
 def format_notification(context: NotificationContext, max_length: int) -> str:
     target = context.target
-    parts = [
-        "👤 Target message",
-        "",
-        f"🕒 {_format_dt(target.message_date)}",
-        f"👤 {target.sender_name or target.sender_id or 'Unknown'}",
-        f"💬 {_clean_text(target.message_text)}",
-    ]
+    parts: list[str] = []
 
+    # The reply context goes first so the digest reads in conversation order:
+    # what was asked, then what the target user answered.
     if context.original:
         original = context.original
         parts.extend(
             [
-                "",
                 "↩️ Reply to",
                 "",
                 f"👤 {original.sender_name or original.sender_id or 'Unknown'}",
                 f"🕒 {_format_dt(original.message_date)}",
                 f"💬 {_clean_text(original.message_text)}",
+                "",
             ]
         )
     elif context.reply_context_unavailable:
-        parts.extend(["", "↩️ Reply to", "", "Reply context unavailable"])
+        parts.extend(["↩️ Reply to", "", "Reply context unavailable", ""])
+
+    parts.extend(
+        [
+            "👤 Target message",
+            "",
+            f"🕒 {_format_dt(target.message_date)}",
+            f"👤 {target.sender_name or target.sender_id or 'Unknown'}",
+            f"💬 {_clean_text(target.message_text)}",
+        ]
+    )
 
     if context.media_note:
         parts.extend(["", context.media_note])
